@@ -228,3 +228,4 @@ __marimo__/
 logs/
 __pycache__/
 .DS_Store
+.venv_old
