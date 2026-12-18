@@ -5,6 +5,7 @@ from datetime import timedelta
 from airflow import DAG
 from airflow.operators.python import PythonOperator
 from airflow.providers.amazon.aws.hooks.s3 import S3Hook
+from airflow.operators.trigger_dagrun import TriggerDagRunOperator
 
 
 def extract_events(**context):
@@ -68,4 +69,13 @@ with DAG(
         python_callable=check_file
     )
 
-    extract_task >> check_task
+    trigger_transform = TriggerDagRunOperator(
+        task_id="trigger_transform",
+        trigger_dag_id="github_events_transform_load",
+        conf={
+            "file_name": "{{ ti.xcom_pull(task_ids='extract_events') }}"
+        },
+        wait_for_completion=False
+    )
+extract_task >> check_task >> trigger_transform
+
